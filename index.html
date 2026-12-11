@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="114年度視覺化資訊統整期末成果展—3D 互動未來科技全息展覽館，匯集 10 個班級、31 幅學生資訊圖表，支援跨裝置 3D 導覽、Tone.js 輕音樂與 PWA 離線體驗。" />
+  <meta name="theme-color" content="#050913" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="全息展覽館" />
+  <title>114年度 視覺化資訊統整｜未來科技全息展覽館</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- 3D WebGL 畫布容器 -->
+  <div id="canvas-container" aria-label="未來科技展覽館 3D 互動場景"></div>
+
+  <!-- 3D 人物與裝置互動浮動氣泡層 -->
+  <div id="speech-bubble" class="speech-bubble hidden" role="status" aria-live="polite">
+    <div class="bubble-header">
+      <span id="bubble-role" class="bubble-badge">看展學生</span>
+      <span id="bubble-name" class="bubble-title">同學</span>
+      <button id="bubble-close" class="bubble-close" title="關閉對話" aria-label="關閉對話">×</button>
+    </div>
+    <p id="bubble-text" class="bubble-content"></p>
+  </div>
+
+  <!-- 頂部懸浮控制列 -->
+  <header class="hud-topbar">
+    <div class="brand-block">
+      <div class="brand-core-dot" aria-hidden="true"></div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1 class="brand-title">未來科技全息展覽館</h1>
+          <span id="offline-badge" class="offline-badge hidden" role="status">離線模式</span>
+        </div>
+        <p class="brand-subtitle">114年度 視覺化資訊統整成果展・共 <span id="stat-total-count">31</span> 件全息展品</p>
+      </div>
+    </div>
+
+    <nav class="hud-actions" aria-label="展館視角與功能控制">
+      <button id="btn-panorama" class="hud-btn hud-btn-primary" title="鏡頭飛回展覽館高空全景">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>回到全景</span>
+      </button>
+
+      <button id="btn-center-core" class="hud-btn" title="聚焦中央全息主投影舞台">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"></circle>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span>中央主幕</span>
+      </button>
+
+      <button id="btn-auto-tour" class="hud-btn" aria-pressed="false" title="自動依序巡迴展示每一張資訊圖表">
+        <svg id="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span id="label-auto-tour">自動巡展</span>
+      </button>
+
+      <button id="btn-drone-cam" class="hud-btn" aria-pressed="false" title="切換巡航無人機動態空拍視角">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"></path>
+          <path d="M5 5m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path>
+          <path d="M19 5m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path>
+          <path d="M5 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path>
+          <path d="M19 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path>
+          <path d="M7 7l3 3M17 7l-3 3M7 17l3-3M17 17l-3-3"></path>
+        </svg>
+        <span>無人機視角</span>
+      </button>
+
+      <button id="btn-theme" class="hud-btn" title="切換展館科技燈光色彩主題">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"></circle>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+        </svg>
+        <span id="label-theme">全息青光</span>
+      </button>
+
+      <button id="btn-music" class="hud-btn" aria-pressed="false" title="開啟或關閉背景環境輕音樂與互動音效">
+        <svg id="icon-music" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+        <span id="label-music">輕音樂：關</span>
+      </button>
+
+      <button id="btn-directory" class="hud-btn" aria-expanded="false" title="開啟參展班級與學生作品名冊">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span>作品名冊</span>
+      </button>
+
+      <button id="btn-install-pwa" class="hud-btn hud-btn-install hidden" title="將未來科技全息展覽館安裝至桌面或主畫面">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>安裝應用</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 右側可收合作品名冊抽屜 -->
+  <aside id="directory-drawer" class="directory-drawer hidden" aria-label="參展作品導覽名冊">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title">參展作品全息名冊</h2>
+        <p class="drawer-desc">點擊任一作品立即飛往該懸浮展台</p>
+      </div>
+      <button id="btn-close-drawer" class="icon-close-btn" aria-label="關閉作品名冊">×</button>
+    </div>
+
+    <div class="drawer-search-box">
+      <input id="search-input" type="search" placeholder="搜尋姓名、班級或座號（如 202、王乙安）..." aria-label="搜尋參展作品" />
+    </div>
+
+    <div id="class-filter-bar" class="class-filter-bar" role="tablist" aria-label="依班級篩選"></div>
+
+    <div id="exhibit-list" class="exhibit-list" role="list"></div>
+  </aside>
+
+  <!-- 底部展品全息導覽資訊艙 -->
+  <footer class="hud-bottom">
+    <div id="exhibit-dock" class="exhibit-dock">
+      <button id="btn-prev" class="dock-nav-btn" title="上一件作品" aria-label="上一件作品">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div class="dock-info">
+        <div class="dock-meta-row">
+          <span id="dock-year" class="meta-chip chip-year">114年度</span>
+          <span id="dock-class" class="meta-chip chip-class">201 班</span>
+          <span id="dock-seat" class="meta-chip chip-seat">座號 01</span>
+          <span id="dock-index" class="meta-counter">01 / 31</span>
+        </div>
+        <div class="dock-name-row">
+          <strong id="dock-name" class="dock-student-name">王乙安</strong>
+          <span id="dock-zone" class="dock-zone-tag">內環全息展區</span>
+        </div>
+      </div>
+
+      <div class="dock-actions">
+        <button id="btn-focus-current" class="dock-action-btn" title="飛往此作品的 3D 懸浮展台">
+          <span>飛往展台</span>
+        </button>
+        <button id="btn-inspect" class="dock-action-btn dock-action-highlight" title="開啟高解析度資訊圖表檢視器">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <line x1="11" y1="8" x2="11" y2="14"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
+          </svg>
+          <span>高清檢視</span>
+        </button>
+      </div>
+
+      <button id="btn-next" class="dock-nav-btn" title="下一件作品" aria-label="下一件作品">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <div class="controls-hint" aria-hidden="true">
+      <span>桌面：左鍵拖曳旋轉・右鍵平移・滾輪縮放</span>
+      <span class="hint-sep">｜</span>
+      <span>手機：單指旋轉・雙指縮放</span>
+      <span class="hint-sep">｜</span>
+      <span>點擊展台、看展學生、導覽機器人或儀表板皆可互動</span>
+    </div>
+  </footer>
+
+  <!-- 高清資訊圖表全螢幕檢視燈箱 -->
+  <div id="lightbox-modal" class="lightbox-modal hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-panel">
+      <div class="lightbox-header">
+        <div class="lightbox-meta">
+          <span id="lb-badge-year" class="meta-chip chip-year">114年度</span>
+          <span id="lb-badge-class" class="meta-chip chip-class">201 班</span>
+          <span id="lb-badge-seat" class="meta-chip chip-seat">座號 01</span>
+          <h2 id="lightbox-title" class="lightbox-name">王乙安</h2>
+        </div>
+        <div class="lightbox-toolbar">
+          <button id="lb-zoom-out" class="lb-tool-btn" title="縮小圖片">－</button>
+          <span id="lb-zoom-label" class="lb-zoom-label">100%</span>
+          <button id="lb-zoom-in" class="lb-tool-btn" title="放大圖片檢視細節">＋</button>
+          <button id="lb-zoom-reset" class="lb-tool-btn" title="重設縮放比例">適應視窗</button>
+          <button id="lb-prev" class="lb-tool-btn" title="上一張作品">上一張</button>
+          <button id="lb-next" class="lb-tool-btn" title="下一張作品">下一張</button>
+          <button id="lb-close" class="lb-close-btn" title="關閉高清檢視">關閉 ×</button>
+        </div>
+      </div>
+      <div id="lightbox-stage" class="lightbox-stage">
+        <img id="lightbox-img" src="" alt="學生資訊圖表高清原圖" draggable="false" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 入場迎賓啟動畫面（同時解鎖瀏覽器 Tone.js WebAudio 音訊引擎） -->
+  <div id="welcome-overlay" class="welcome-overlay">
+    <div class="welcome-card">
+      <div class="welcome-holo-ring" aria-hidden="true"></div>
+      <p class="welcome-eyebrow">114年度 視覺化資訊統整期末成果展</p>
+      <h2 class="welcome-heading">未來科技全息展覽館</h2>
+      <p class="welcome-summary">
+        匯集 <strong>10 個班級、31 幅學生資訊圖表</strong>。漫步雙環全息懸浮畫廊，與看展同學、巡航無人機、智慧導覽機器人及即時數據儀表板互動。
+      </p>
+      <div class="welcome-features">
+        <div class="feature-item">
+          <span class="feature-dot"></span>
+          <span>全息投影與懸浮螢幕自動／手動展示</span>
+        </div>
+        <div class="feature-item">
+          <span class="feature-dot"></span>
+          <span>支援滑鼠拖曳滾輪與手機單指旋轉、雙指縮放</span>
+        </div>
+        <div class="feature-item">
+          <span class="feature-dot"></span>
+          <span>內建 Tone.js 未來環境輕音樂與互動音效</span>
+        </div>
+      </div>
+      <div class="welcome-actions">
+        <button id="btn-enter-with-music" class="enter-btn enter-btn-primary">
+          啟動全息展館（開啟輕音樂）
+        </button>
+        <button id="btn-enter-muted" class="enter-btn enter-btn-ghost">
+          靜音進入展館
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第三方函式庫：Three.js、OrbitControls、GSAP、Tone.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- 展品資料與貼圖快取 -->
+  <script src="./js/exhibits-data.js"></script>
+  <script src="./js/exhibits-textures.js"></script>
+
+  <!-- 展覽館核心模組 -->
+  <script src="./js/audio-engine.js"></script>
+  <script src="./js/scene-world.js"></script>
+  <script src="./js/characters-dashboards.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

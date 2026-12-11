@@ -1,0 +1,41 @@
+{
+  "id": "./index.html",
+  "name": "114年度 視覺化資訊統整｜未來科技全息展覽館",
+  "short_name": "全息展覽館",
+  "description": "匯集 114 年度 10 個班級、31 幅學生視覺化資訊統整成果圖表的 3D 互動未來科技全息展覽館，支援桌面與行動裝置操控、Tone.js 環境輕音樂及離線瀏覽。",
+  "lang": "zh-Hant-TW",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050913",
+  "theme_color": "#050913",
+  "categories": ["education", "entertainment", "graphics"],
+  "icons": [
+    {
+      "src": "./icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
